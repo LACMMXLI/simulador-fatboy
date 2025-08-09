@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador Operativo Fatboy – Noche (6:00 PM → 3:00 AM)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Animación de borde degradado moderno */
+    .gradient-ring { position: relative; isolation: isolate; }
+    .gradient-ring::before {
+      content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: 1.6rem;
+      background: conic-gradient(from 0deg, #6366f1, #22c55e, #f472b6, #22d3ee, #a78bfa, #6366f1);
+      filter: blur(6px); opacity: .35; animation: spin 12s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .glass { backdrop-filter: blur(8px); background: rgba(255,255,255,0.07); }
+    .card-hover { transition: transform .25s ease, box-shadow .25s ease; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .btn { position: relative; overflow: hidden; }
+    .btn span.ripple { position: absolute; border-radius: 9999px; transform: translate(-50%, -50%);
+      animation: ripple .6s ease-out forwards; pointer-events: none; background: rgba(255,255,255,.45); }
+    @keyframes ripple { from { width: 0; height: 0; opacity: .6; } to { width: 360px; height: 360px; opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .gradient-ring::before { animation: none; } .card-hover { transition: none; } }
+    /* Corrección de overflow para móviles */
+    .no-x-overflow { overflow-x: hidden; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-neutral-950 via-neutral-900 to-neutral-950 text-white no-x-overflow">
+  <!-- Fondo decorativo animado -->
+  <div class="pointer-events-none fixed inset-0 opacity-25" aria-hidden="true">
+    <div class="absolute -top-24 -left-10 w-72 h-72 rounded-full blur-3xl bg-indigo-500/30"></div>
+    <div class="absolute top-40 right-0 w-96 h-96 rounded-full blur-3xl bg-emerald-500/25"></div>
+    <div class="absolute bottom-0 left-10 w-80 h-80 rounded-full blur-3xl bg-fuchsia-500/20"></div>
+  </div>
+
+  <div class="relative max-w-7xl mx-auto p-4 md:p-8">
+    <!-- HERO -->
+    <header class="mb-6 md:mb-8 rounded-3xl border border-white/10 glass p-5 md:p-8 shadow-xl gradient-ring card-hover">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight">Simulador de una noche en Fatboy</h1>
+          <p class="text-white/80 mt-2 max-w-3xl">Imagina cómo correría una noche completa (de <b>6:00 PM</b> a <b>3:00 AM</b>). Escribe datos sencillos y el simulador te muestra <b>filas, tiempos y ventas</b> con lenguaje claro.</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-white/60">Ticket promedio</div>
+          <div class="text-3xl font-black">$<span id="ticketPreview">250</span> MXN</div>
+        </div>
+      </div>
+
+      <!-- PASO A PASO -->
+      <div class="mt-5 md:mt-6">
+        <ol class="grid md:grid-cols-3 gap-3">
+          <li class="rounded-2xl bg-neutral-900/60 border border-white/10 p-4 card-hover">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500 text-white font-bold shadow">1</span>
+              <div class="font-semibold">Escribe la gente por hora</div>
+            </div>
+            <p class="text-sm text-white/70 mt-2">Inicio (6–9 PM), Hora fuerte (9–12), Cierre (12–3). Si será una noche pesada, sube la hora fuerte.</p>
+          </li>
+          <li class="rounded-2xl bg-neutral-900/60 border border-white/10 p-4 card-hover">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white font-bold shadow">2</span>
+              <div class="font-semibold">Indica tu personal y tiempos</div>
+            </div>
+            <p class="text-sm text-white/70 mt-2">¿Cuántas personas hay en cada área? ¿Cuánto tardan normalmente?</p>
+          </li>
+          <li class="rounded-2xl bg-neutral-900/60 border border-white/10 p-4 card-hover">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-fuchsia-500 text-white font-bold shadow">3</span>
+              <div class="font-semibold">Presiona “Simular”</div>
+            </div>
+            <p class="text-sm text-white/70 mt-2">Revisa filas, tiempos, ocupación, pedidos por hora y ventas. Puedes guardar en CSV.</p>
+          </li>
+        </ol>
+      </div>
+    </header>
+
+    <!-- CONTROLES -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Llegadas de clientes -->
+      <div class="rounded-3xl border border-indigo-400/20 bg-indigo-400/10 p-4 md:p-5 shadow-xl gradient-ring card-hover">
+        <h2 class="font-semibold text-lg mb-3">¿Cuánta gente llega por hora?</h2>
+        <p class="text-sm text-white/80 mb-3">Escribe <b>personas por hora</b> en cada tramo. Si esperas mucha gente, sube la “hora fuerte”.</p>
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-sm mb-1">De <b>6:00 PM a 9:00 PM</b> (inicio)</label>
+            <input id="rateA" type="number" min="0" value="30" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-xs text-white/60 mt-1">Ejemplo: 30 significa ~30 personas por hora en ese horario.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">De <b>9:00 PM a 12:00 AM</b> (hora fuerte)</label>
+            <input id="rateB" type="number" min="0" value="45" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-xs text-white/60 mt-1">Suele ser el pico. Sube este número si esperas mucho movimiento.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">De <b>12:00 AM a 3:00 AM</b> (cierre)</label>
+            <input id="rateC" type="number" min="0" value="20" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-xs text-white/60 mt-1">Normalmente baja un poco. Ajusta según tu experiencia.</p>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <h3 class="font-semibold text-base mb-2">¿De qué piden los clientes?</h3>
+          <p class="text-sm text-white/80 mb-2">De cada 100 pedidos, ¿cuántos piden de cada área? Si no te da exacto 100, el sistema lo acomoda solo.</p>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+            <div class="rounded-xl p-2 bg-neutral-950/70 border border-white/10">
+              <div>Planchero</div>
+              <input id="mixGrill" type="number" min="0" value="50" class="w-full mt-1 bg-neutral-950 rounded px-2 py-1 border border-white/10" />
+            </div>
+            <div class="rounded-xl p-2 bg-neutral-950/70 border border-white/10">
+              <div>Barra Sushi</div>
+              <input id="mixSushi" type="number" min="0" value="20" class="w-full mt-1 bg-neutral-950 rounded px-2 py-1 border border-white/10" />
+            </div>
+            <div class="rounded-xl p-2 bg-neutral-950/70 border border-white/10">
+              <div>Freidora / Hot Dogs</div>
+              <input id="mixFryer" type="number" min="0" value="20" class="w-full mt-1 bg-neutral-950 rounded px-2 py-1 border border-white/10" />
+            </div>
+            <div class="rounded-xl p-2 bg-neutral-950/70 border border-white/10">
+              <div>Mixtas (piden de 2 áreas)</div>
+              <input id="mixMixed" type="number" min="0" value="10" class="w-full mt-1 bg-neutral-950 rounded px-2 py-1 border border-white/10" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal y tiempos -->
+      <div class="rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-4 md:p-5 shadow-xl gradient-ring card-hover">
+        <h2 class="font-semibold text-lg mb-3">¿Con cuántas personas cuentas y cuánto tardan?</h2>
+        <p class="text-sm text-white/80 mb-3">Escribe <b>personas en cada área</b> y <b>minutos normales</b>. No tiene que ser exacto.</p>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm mb-1">Cajeros(as) en caja</label>
+            <input id="srvCash" type="number" min="1" max="6" value="2" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-xs text-white/60 mt-1">Cuántas personas cobran.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Personas en Planchero</label>
+            <input id="srvGrill" type="number" min="0" max="6" value="2" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-xs text-white/60 mt-1">Hamburguesas, tortas, etc.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Personas en Barra Sushi</label>
+            <input id="srvSushi" type="number" min="0" max="4" value="1" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-xs text-white/60 mt-1">Rollos de sushi.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Personas en Freidora / Hot Dogs</label>
+            <input id="srvFryer" type="number" min="0" max="4" value="1" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-xs text-white/60 mt-1">Papas, boneless, hot dogs.</p>
+          </div>
+        </div>
+
+        <h3 class="font-semibold text-base mt-4 mb-2">¿Cuánto tarda cada cosa? (minutos)</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm mb-1">Cobrar un pedido en caja</label>
+            <input id="mtCash" type="number" step="0.1" min="0.3" value="1.5" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" />
+            <p class="text-xs text-white/60 mt-1">Ejemplo: 1.5 minutos por cobro.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Preparar un ítem en Planchero</label>
+            <input id="mtGrill" type="number" step="0.1" min="0.5" value="6" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" />
+            <p class="text-xs text-white/60 mt-1">Hamburguesas, tortas, etc.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Preparar un rollo en Barra Sushi</label>
+            <input id="mtSushi" type="number" step="0.1" min="0.5" value="9" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" />
+            <p class="text-xs text-white/60 mt-1">Rollo típico.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Preparar un ítem en Freidora / Hot Dogs</label>
+            <input id="mtFryer" type="number" step="0.1" min="0.5" value="4.5" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" />
+            <p class="text-xs text-white/60 mt-1">Papas, boneless, hot dogs.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <div>
+            <label class="block text-sm mb-1">Variación natural de tiempos (%)</label>
+            <input id="cv" type="number" min="0" max="100" value="25" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" />
+            <p class="text-xs text-white/60 mt-1">Déjalo en 25 si no sabes. A veces más rápido, a veces más lento.</p>
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Ticket promedio por pedido ($ MXN)</label>
+            <input id="avgTicket" type="number" step="1" min="0" value="250" class="w-full bg-neutral-950/70 rounded-xl px-3 py-2 border border-white/10" oninput="document.getElementById('ticketPreview').textContent=this.value||'0'" />
+            <p class="text-xs text-white/60 mt-1">Tu venta promedio por pedido.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones (panel) -->
+      <div class="rounded-3xl border border-fuchsia-400/20 bg-fuchsia-400/10 p-4 md:p-5 shadow-xl gradient-ring card-hover flex flex-col">
+        <h2 class="font-semibold text-lg mb-3">Listo, ¡córrelo!</h2>
+        <p class="text-sm text-white/80 mb-3">Al terminar de escribir, presiona <b>Simular</b>. Debajo verás resultados claros. También puedes <b>guardar en CSV</b>.</p>
+        <div class="mt-auto grid grid-cols-1 gap-2">
+          <button id="runBtn" class="btn w-full py-3 rounded-2xl bg-indigo-500 hover:bg-indigo-600 font-semibold shadow">▶️ Simular</button>
+          <button id="exportBtn" class="btn w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 font-semibold shadow">⬇️ Guardar resultados en CSV</button>
+        </div>
+        <p class="text-xs text-white/60 mt-3">El archivo CSV se puede abrir con Excel o Google Sheets.</p>
+      </div>
+    </section>
+
+    <!-- RESULTADOS PRINCIPALES -->
+    <section id="resultTop" class="mt-6 grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <div class="text-sm text-white/80">Pedidos terminados en toda la noche</div>
+        <div id="kpiOrders" class="text-2xl font-bold">–</div>
+      </div>
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <div class="text-sm text-white/80">Caja: espera típica / de los más tardados</div>
+        <div id="kpiWaitCash" class="text-2xl font-bold">–</div>
+        <p class="text-xs text-white/60 mt-1">“Espera típica” es lo normal; “de los más tardados” es el límite donde casi nadie tarda más.</p>
+      </div>
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <div class="text-sm text-white/80">Cocina: tiempo típico / de los más tardados</div>
+        <div id="kpiCook" class="text-2xl font-bold">–</div>
+        <p class="text-xs text-white/60 mt-1">Desde que sale de caja hasta que queda listo.</p>
+      </div>
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <div class="text-sm text-white/80">Pedidos listos en menos de 10 min después de pagar</div>
+        <div id="kpiSLA" class="text-2xl font-bold">–</div>
+      </div>
+    </section>
+
+    <!-- DETALLES -->
+    <section class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <h3 class="font-semibold text-lg mb-2">Fila más larga que se formó</h3>
+        <ul class="text-sm space-y-1" id="ulQueues"></ul>
+        <p class="text-xs text-white/60 mt-1">Si ves números altos, esa área se está atorando.</p>
+      </div>
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <h3 class="font-semibold text-lg mb-2">Tiempo ocupado del personal</h3>
+        <ul class="text-sm space-y-2" id="ulUtil"></ul>
+        <p class="text-xs text-white/60 mt-1">Cerca de 100% significa que casi nunca paran: ahí puede haber cuello de botella.</p>
+      </div>
+      <div class="rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+        <h3 class="font-semibold text-lg mb-2">Ventas estimadas</h3>
+        <div class="text-3xl font-bold" id="revTotal">–</div>
+        <p class="text-xs text-white/60">Pedidos terminados × tu ticket promedio.</p>
+      </div>
+    </section>
+
+    <!-- Pedidos por hora -->
+    <section class="mt-6 rounded-2xl border border-white/10 glass p-4 shadow card-hover">
+      <h3 class="font-semibold text-lg mb-2">¿Cuántos pedidos terminaste por cada hora?</h3>
+      <div id="throughputBars" class="space-y-2"></div>
+    </section>
+
+    <footer class="mt-8 text-xs text-white/60">
+      <p>Simulación para planear personal y tiempos en una noche real. Si cambias un dato, vuelve a presionar <b>Simular</b>.</p>
+    </footer>
+  </div>
+
+  <!-- BARRA FIJA EN MÓVIL -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-50 p-3">
+    <div class="mx-auto max-w-3xl rounded-2xl shadow-2xl border border-white/10 glass gradient-ring">
+      <div class="grid grid-cols-2 gap-2 p-3">
+        <button id="runBtnSticky" class="btn py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 font-semibold shadow">▶️ Simular</button>
+        <button id="exportBtnSticky" class="btn py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold shadow">⬇️ CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Utilidades =====
+    function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+    function normalSample(mean, sd){
+      const u = Math.random() || 1e-12; const v = Math.random() || 1e-12;
+      const z = Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+      return Math.max(0.1, mean + sd*z);
+    }
+    function poissonSample(lambda){
+      const L = Math.exp(-lambda); let k = 0, p = 1; do { k++; p *= Math.random(); } while (p > L); return k - 1;
+    }
+
+    // Ripple en botones
+    function addRipple(e){
+      const btn = e.currentTarget; const rect = btn.getBoundingClientRect();
+      const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+      const span = document.createElement('span'); span.className = 'ripple'; span.style.left = x+'px'; span.style.top = y+'px'; btn.appendChild(span);
+      setTimeout(()=> span.remove(), 650);
+    }
+    document.addEventListener('click', (e)=>{ if(e.target.closest('.btn')) addRipple(e); });
+
+    // ===== Estructura =====
+    class Server {
+      constructor(){ this.busy=false; this.rem=0; this.job=null; this.busyTime=0; }
+      tick(){ if(this.busy){ this.rem -= 1; this.busyTime += 1; if(this.rem <= 0){ const j=this.job; this.job=null; this.busy=false; return j; } } return null; }
+      tryStart(job, dur){ if(!this.busy){ this.busy=true; this.rem=dur; this.job=job; return true; } return false; }
+    }
+    class KItem{ constructor(orderId, station){ this.orderId=orderId; this.station=station; this.started=false; this.done=false; this.startMin=null; this.endMin=null; } }
+
+    function runSimulation(params){
+      const hours = 9, minutes = hours*60;
+      const perMinA = params.rateA/60, perMinB = params.rateB/60, perMinC = params.rateC/60;
+      const arrivalRate = (t)=> t < minutes/3 ? perMinA : (t < 2*minutes/3 ? perMinB : perMinC);
+
+      const mixRaw = [params.mixGrill, params.mixSushi, params.mixFryer, params.mixMixed];
+      const mixSum = mixRaw.reduce((a,b)=>a+b,0) || 1; const mix = mixRaw.map(x=> 100*x/mixSum);
+      const cuts = [mix[0], mix[0]+mix[1], mix[0]+mix[1]+mix[2]];
+      function tipo(){ const r=Math.random()*100; if(r<cuts[0]) return 'grill'; if(r<cuts[1]) return 'sushi'; if(r<cuts[2]) return 'fryer'; return 'mixed'; }
+
+      const cashiers = Array.from({length: params.srvCash}, ()=> new Server());
+      const grill = Array.from({length: params.srvGrill}, ()=> new Server());
+      const sushi = Array.from({length: params.srvSushi}, ()=> new Server());
+      const fryer = Array.from({length: params.srvFryer}, ()=> new Server());
+
+      const qCash=[], qGrill=[], qSushi=[], qFryer=[]; const qMax = { cash:0, grill:0, sushi:0, fryer:0 };
+      const cv=params.cv/100; const sd={ cash: params.mtCash*cv, grill: params.mtGrill*cv, sushi: params.mtSushi*cv, fryer: params.mtFryer*cv };
+
+      const orders=[]; const byOrderItems=new Map(); let seq=0; const donePerHour=Array.from({length: hours}, ()=>0);
+
+      for(let t=0; t<minutes; t++){
+        const arrivals = poissonSample( arrivalRate(t) );
+        for(let a=0; a<arrivals; a++){ const id=++seq; const kind=tipo(); const o={id,kind,tArr:t,tCashStart:null,tCashEnd:null,tKitchenStart:null,tReady:null}; orders.push(o); qCash.push(id); }
+        qMax.cash = Math.max(qMax.cash, qCash.length);
+
+        for(const s of cashiers){ if(!s.busy && qCash.length){ const id=qCash.shift(); const o=orders[id-1]; o.tCashStart=t; const dur=Math.round(clamp(normalSample(params.mtCash, sd.cash), .5, 60)); s.tryStart({kind:'cash', id}, dur); } }
+
+        for(const s of cashiers){
+          const done=s.tick();
+          if(done){
+            const o=orders[done.id-1]; o.tCashEnd=t;
+            const items=[]; if(o.kind==='grill') items.push('grill'); else if(o.kind==='sushi') items.push('sushi'); else if(o.kind==='fryer') items.push('fryer'); else items.push('grill','fryer');
+            const kit=items.map(st=> new KItem(o.id, st)); byOrderItems.set(o.id, kit); o.tKitchenStart=t;
+            for(const it of kit){ if(it.station==='grill') qGrill.push(it); else if(it.station==='sushi') qSushi.push(it); else qFryer.push(it); }
+            qMax.grill=Math.max(qMax.grill,qGrill.length); qMax.sushi=Math.max(qMax.sushi,qSushi.length); qMax.fryer=Math.max(qMax.fryer,qFryer.length);
+          }
+        }
+
+        function start(queue, servers, mean, sdev){ for(const s of servers){ if(!s.busy && queue.length){ const it=queue.shift(); it.started=true; it.startMin=t; const dur=Math.round(clamp(normalSample(mean, sdev), .5, 120)); s.tryStart(it, dur); } } }
+        start(qGrill, grill, params.mtGrill, sd.grill); start(qSushi, sushi, params.mtSushi, sd.sushi); start(qFryer, fryer, params.mtFryer, sd.fryer);
+
+        function tickAll(servers){ const fin=[]; for(const s of servers){ const d=s.tick(); if(d) fin.push(d);} return fin; }
+        const finG=tickAll(grill), finS=tickAll(sushi), finF=tickAll(fryer);
+
+        function mark(list){
+          for(const it of list){
+            it.done=true; it.endMin=t; const kit=byOrderItems.get(it.orderId);
+            if(kit && kit.every(x=>x.done)){ const o=orders[it.orderId-1]; if(!o.tReady){ o.tReady=t; const h=Math.min((t/60)|0, donePerHour.length-1); donePerHour[h]++; } }
+          }
+        }
+        mark(finG); mark(finS); mark(finF);
+      }
+
+      const completed = orders.filter(o=> o.tReady!==null);
+      const waitsCash = completed.map(o=> (o.tCashStart - o.tArr));
+      const cookTimes = completed.map(o=> (o.tReady - o.tKitchenStart));
+      const avg=a=> a.length? (a.reduce((s,x)=>s+x,0)/a.length) : 0;
+      const p95=a=>{ if(!a.length) return 0; const b=[...a].sort((x,y)=>x-y); return b[Math.floor(0.95*(b.length-1))]; };
+      const sla = completed.length? 100 * completed.filter(o=> (o.tReady - o.tCashEnd) < 10 ).length / completed.length : 0;
+      const util = {
+        cash: (cashiers.reduce((s,x)=>s+x.busyTime,0) / (cashiers.length * minutes))*100,
+        grill: grill.length? (grill.reduce((s,x)=>s+x.busyTime,0) / (grill.length * minutes))*100 : 0,
+        sushi: sushi.length? (sushi.reduce((s,x)=>s+x.busyTime,0) / (sushi.length * minutes))*100 : 0,
+        fryer: fryer.length? (fryer.reduce((s,x)=>s+x.busyTime,0) / (fryer.length * minutes))*100 : 0,
+      };
+
+      return { totalListos: completed.length, esperaCaja: waitsCash, tiempoCocina: cookTimes, enMenosDe10: sla, qMax: qMax, uso: util, terminadosPorHora: donePerHour };
+    }
+
+    function getParams(){
+      return {
+        rateA: +document.getElementById('rateA').value,
+        rateB: +document.getElementById('rateB').value,
+        rateC: +document.getElementById('rateC').value,
+        mixGrill: +document.getElementById('mixGrill').value,
+        mixSushi: +document.getElementById('mixSushi').value,
+        mixFryer: +document.getElementById('mixFryer').value,
+        mixMixed: +document.getElementById('mixMixed').value,
+        srvCash: +document.getElementById('srvCash').value,
+        srvGrill: +document.getElementById('srvGrill').value,
+        srvSushi: +document.getElementById('srvSushi').value,
+        srvFryer: +document.getElementById('srvFryer').value,
+        mtCash: +document.getElementById('mtCash').value,
+        mtGrill: +document.getElementById('mtGrill').value,
+        mtSushi: +document.getElementById('mtSushi').value,
+        mtFryer: +document.getElementById('mtFryer').value,
+        cv: +document.getElementById('cv').value,
+        avgTicket: +document.getElementById('avgTicket').value,
+      };
+    }
+
+    function render(res, p){
+      document.getElementById('ticketPreview').textContent = p.avgTicket||'0';
+      const {totalListos, esperaCaja, tiempoCocina, enMenosDe10, qMax, uso, terminadosPorHora} = res;
+      const avg=a=> a.length? (a.reduce((s,x)=>s+x,0)/a.length) : 0;
+      const p95=a=>{ if(!a.length) return 0; const b=[...a].sort((x,y)=>x-y); return b[Math.floor(0.95*(b.length-1))]; };
+
+      document.getElementById('kpiOrders').textContent = totalListos.toLocaleString('es-MX');
+      document.getElementById('kpiWaitCash').textContent = `${avg(esperaCaja).toFixed(1)} / ${p95(esperaCaja).toFixed(1)} min`;
+      document.getElementById('kpiCook').textContent = `${avg(tiempoCocina).toFixed(1)} / ${p95(tiempoCocina).toFixed(1)} min`;
+      document.getElementById('kpiSLA').textContent = `${enMenosDe10.toFixed(1)}%`;
+
+      const ulQ = document.getElementById('ulQueues'); ulQ.innerHTML = '';
+      [['Caja', qMax.cash], ['Planchero', qMax.grill], ['Barra Sushi', qMax.sushi], ['Freidora / Hot Dogs', qMax.fryer]].forEach(([name, val])=>{
+        const li=document.createElement('li'); li.textContent = `${name}: ${val}`; ulQ.appendChild(li);
+      });
+
+      const ulU = document.getElementById('ulUtil'); ulU.innerHTML='';
+      [['Caja', uso.cash], ['Planchero', uso.grill], ['Barra Sushi', uso.sushi], ['Freidora / Hot Dogs', uso.fryer]].forEach(([name,val])=>{
+        const li=document.createElement('li');
+        li.innerHTML = `${name}: <b>${val.toFixed(1)}%</b>`;
+        const bar=document.createElement('div'); bar.className='w-full h-2 bg-neutral-800 rounded-full mt-1';
+        const fill=document.createElement('div'); fill.className='h-2 rounded-full bg-indigo-500'; fill.style.width = clamp(val,0,100)+'%';
+        bar.appendChild(fill); li.appendChild(bar); ulU.appendChild(li);
+      });
+
+      const ventas = totalListos * p.avgTicket; document.getElementById('revTotal').textContent = ventas.toLocaleString('es-MX', {style:'currency', currency:'MXN'});
+
+      const cont = document.getElementById('throughputBars'); cont.innerHTML=''; const maxH = Math.max(1, Math.max(...terminadosPorHora));
+      const etiquetas=['6–7 PM','7–8 PM','8–9 PM','9–10 PM','10–11 PM','11–12 AM','12–1 AM','1–2 AM','2–3 AM'];
+      terminadosPorHora.forEach((v,i)=>{
+        const fila=document.createElement('div'); fila.className='flex items-center gap-3';
+        const etiqueta=document.createElement('div'); etiqueta.className='w-20 md:w-28 text-xs text-white/70'; etiqueta.textContent = etiquetas[i];
+        const barra=document.createElement('div'); barra.className='flex-1 h-3 bg-neutral-800 rounded-full';
+        const relleno=document.createElement('div'); relleno.className='h-3 rounded-full bg-emerald-500'; relleno.style.width = (v/maxH*100)+'%';
+        const numero=document.createElement('div'); numero.className='w-10 md:w-12 text-right text-xs'; numero.textContent = v;
+        barra.appendChild(relleno); fila.appendChild(etiqueta); fila.appendChild(barra); fila.appendChild(numero); cont.appendChild(fila);
+      });
+
+      // Scroll suave a resultados
+      document.getElementById('resultTop').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    function toCSV(res, p){
+      const lines = [
+        'Dato,Valor',
+        `Pedidos terminados,${res.totalListos}`,
+        `Pedidos listos en < 10 min después de pagar,${res.enMenosDe10.toFixed(1)}%`,
+        `Fila más larga en caja,${res.qMax.cash}`,
+        `Fila más larga en planchero,${res.qMax.grill}`,
+        `Fila más larga en barra sushi,${res.qMax.sushi}`,
+        `Fila más larga en freidora/hot dogs,${res.qMax.fryer}`,
+        `Tiempo ocupado en caja,${res.uso.cash.toFixed(1)}%`,
+        `Tiempo ocupado en planchero,${res.uso.grill.toFixed(1)}%`,
+        `Tiempo ocupado en barra sushi,${res.uso.sushi.toFixed(1)}%`,
+        `Tiempo ocupado en freidora/hot dogs,${res.uso.fryer.toFixed(1)}%`,
+        `Ventas estimadas (MXN),${(res.totalListos * p.avgTicket)}`,
+      ];
+      lines.push('Hora,Pedidos terminados');
+      const horas=['6–7 PM','7–8 PM','8–9 PM','9–10 PM','10–11 PM','11–12 AM','12–1 AM','1–2 AM','2–3 AM'];
+      res.terminadosPorHora.forEach((v,i)=>{ lines.push(`${horas[i]},${v}`); });
+      return lines.join('\n');
+    }
+
+    let lastRes=null, lastParams=null;
+
+    function wireButtons(){
+      const run = ()=>{ const params = getParams(); const res = runSimulation(params); lastRes=res; lastParams=params; render(res, params); };
+      const exportCsv = ()=>{
+        if(!lastRes){ alert('Primero presiona "Simular".'); return; }
+        const csv = toCSV(lastRes, lastParams);
+        const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download='simulacion_fatboy_noche.csv'; a.click(); URL.revokeObjectURL(url);
+      };
+
+      document.getElementById('runBtn').addEventListener('click', run);
+      document.getElementById('exportBtn').addEventListener('click', exportCsv);
+      document.getElementById('runBtnSticky').addEventListener('click', run);
+      document.getElementById('exportBtnSticky').addEventListener('click', exportCsv);
+    }
+
+    // Init
+    wireButtons();
+  </script>
+</body>
+</html>
